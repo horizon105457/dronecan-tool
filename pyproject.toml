@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dronecan-tool"
+version = "0.2.0"
+description = "Headless DroneCAN monitoring and node maintenance on Linux"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+dependencies = ["dronecan==1.0.27", "intelhex==2.3.0", "PyYAML>=5.4"]
+
+[project.scripts]
+dronecan-tool = "dronecan_tool.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["dronecan_tool*"]

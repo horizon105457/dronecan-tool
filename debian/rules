@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	python3 -B -m unittest discover -v
+endif
+
+override_dh_auto_install:
+	install -Dm755 debian/dronecan-tool-cli debian/dronecan-tool/usr/bin/dronecan-tool
+	install -Dm644 -t debian/dronecan-tool/usr/lib/python3/dist-packages/dronecan_tool dronecan_tool/*.py
+	install -Dm644 -t debian/dronecan-tool/usr/lib/python3/dist-packages/dronecan_tool/devices dronecan_tool/devices/*.py

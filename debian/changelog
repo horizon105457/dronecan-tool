@@ -1,0 +1,6 @@
+dronecan-tool (0.2.0) unstable; urgency=medium
+
+  * First standalone DroneCAN Tool package.
+  * Add passive diagnostics, typed parameter exchange and firmware checks.
+
+ -- DroneCAN Tool Maintainers <horizon105457@users.noreply.github.com>  Thu, 17 Dec 2026 08:00:00 +0800

@@ -1,0 +1,14 @@
+Source: dronecan-tool
+Section: utils
+Priority: optional
+Maintainer: DroneCAN Tool Maintainers <horizon105457@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), python3 (>= 3.10), python3-dronecan (>= 1.0.27) <!nocheck>, python3-yaml <!nocheck>, python3-intelhex <!nocheck>
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: dronecan-tool
+Architecture: all
+Depends: ${misc:Depends}, python3 (>= 3.10), python3-dronecan (>= 1.0.27), python3-yaml, python3-intelhex
+Description: passive DroneCAN diagnostics and explicit node maintenance
+ Headless CLI for SocketCAN observation, typed parameter management and
+ single-node firmware updates. Includes JSON and streaming JSON output.

@@ -1,0 +1,97 @@
+name: Debian package
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build a single architecture-independent deb
+        run: |
+          set -euo pipefail
+          version=$(dpkg-parsechangelog -S Version)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+            test "$(dpkg-parsechangelog -S Distribution)" != UNRELEASED
+          fi
+          sources=/etc/apt/sources.list.d/ubuntu.sources
+          [[ -s "$sources" ]] || sources=/etc/apt/sources.list
+          apt=(sudo apt-get -o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-)
+          "${apt[@]}" update
+          "${apt[@]}" install -y --no-install-recommends build-essential debhelper
+          # The module tests run against the extracted deb in both native jobs.
+          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -Pnocheck -us -uc -b
+          mkdir dist
+          cp "../dronecan-tool_${version}_all.deb" dist/
+          cd dist
+          sha256sum *.deb > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: deb
+          path: dist/
+          if-no-files-found: error
+
+  verify:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: deb
+          path: dist
+      - name: Exercise packaged modules without a CAN interface
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install dronecan==1.0.27 intelhex==2.3.0 PyYAML==6.0.2
+          cd dist
+          sha256sum -c SHA256SUMS
+          test "$(dpkg-deb -f ./*.deb Package)" = dronecan-tool
+          test "$(dpkg-deb -f ./*.deb Architecture)" = all
+          test "$(dpkg-deb -f ./*.deb Version)" = "$(python -c 'import tomllib; print(tomllib.load(open("../pyproject.toml","rb"))["project"]["version"])')"
+          dpkg-deb -x ./*.deb root
+          export PYTHONPATH="$PWD/root/usr/lib/python3/dist-packages"
+          cp -r ../tests .
+          python -B -m unittest discover -v
+          test "$(python -B root/usr/bin/dronecan-tool --version)" = "$(dpkg-deb -f ./*.deb Version)"
+          printf offline > fixture.bin
+          python -B root/usr/bin/dronecan-tool firmware info fixture.bin --json
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: deb
+      - name: Publish validated deb and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" ./*.deb SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
