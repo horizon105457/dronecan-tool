@@ -11,6 +11,8 @@ from functools import lru_cache
 import dronecan
 from dronecan import transport
 
+from .transport import resolve_type
+
 # Linux asm-generic socket ABI (not exposed by all Python versions).
 _TIMESTAMPNS = getattr(socket, "SO_TIMESTAMPNS", 35)
 _RXQ_OVFL = getattr(socket, "SO_RXQ_OVFL", 40)
@@ -75,14 +77,10 @@ class _Rate:
 
 
 def _header(can_id):
-    transfer = transport.Transfer()
-    transfer.message_id = can_id
+    transfer, dtype = resolve_type(can_id)
     kind = "message"
     if transfer.service_not_message:
         kind = "request" if transfer.request_not_response else "response"
-    dsdl = dronecan.dsdl.CompoundType
-    code = dsdl.KIND_MESSAGE if kind == "message" else dsdl.KIND_SERVICE
-    dtype = dronecan.DATATYPES.get((transfer.data_type_id, code))
     return dict(node=transfer.source_node_id, type_id=transfer.data_type_id,
                 type=dtype.full_name if dtype else None, kind=kind, destination=transfer.dest_node_id)
 

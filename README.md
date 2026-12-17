@@ -68,6 +68,11 @@ Choose a free local node ID distinct from the target. Examples use synthetic
 IDs 120 and 42. Active commands create a DroneCAN node and can send status
 messages. Do not use the same local ID concurrently.
 
+Active commands skip traffic with unregistered DSDL message or service types.
+You can query a standard service while a vendor device publishes custom data.
+Known types still undergo normal decoding and CRC checks. Use passive
+`monitor` to inspect unknown traffic or provide its definitions with `--dsdl`.
+
 ```sh
 dronecan-tool --local-id 120 info 42 --json
 dronecan-tool --local-id 120 param list 42
