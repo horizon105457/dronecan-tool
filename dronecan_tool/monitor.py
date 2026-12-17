@@ -14,6 +14,8 @@ from dronecan import transport
 # Linux asm-generic socket ABI (not exposed by all Python versions).
 _TIMESTAMPNS = getattr(socket, "SO_TIMESTAMPNS", 35)
 _RXQ_OVFL = getattr(socket, "SO_RXQ_OVFL", 40)
+# Linux UAPI linux/can/raw.h. Some Python builds omit this socket option.
+_RAW_ERR_FILTER = getattr(socket, "CAN_RAW_ERR_FILTER", 2)
 _ERROR_CLASSES = ("tx_timeout", "lost_arbitration", "controller", "protocol", "transceiver",
                   "ack", "bus_off", "bus_error", "restarted", "counters")
 _CONTROLLER_FLAGS = ("rx_overflow", "tx_overflow", "rx_warning", "tx_warning",
@@ -243,7 +245,7 @@ def run(args, emit):
         raise ValueError("scan requires DroneCAN transfers")
     observer = _Observer(args, emit)
     with socket.socket(socket.AF_CAN, socket.SOCK_RAW, socket.CAN_RAW) as sock:
-        sock.setsockopt(socket.SOL_CAN_RAW, socket.CAN_RAW_ERR_FILTER, socket.CAN_ERR_MASK)
+        sock.setsockopt(socket.SOL_CAN_RAW, _RAW_ERR_FILTER, socket.CAN_ERR_MASK)
         sock.setsockopt(socket.SOL_CAN_RAW, socket.CAN_RAW_FD_FRAMES, 1)
         sock.setsockopt(socket.SOL_SOCKET, _TIMESTAMPNS, 1)
         sock.setsockopt(socket.SOL_SOCKET, _RXQ_OVFL, 1)

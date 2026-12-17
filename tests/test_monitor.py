@@ -27,6 +27,7 @@ class Receiver:
     """Deliberately has no transmit methods."""
     def __init__(self, packets):
         self.packets = iter(packets)
+        self.options = []
 
     def __enter__(self):
         return self
@@ -38,7 +39,7 @@ class Receiver:
         self.address = address
 
     def setsockopt(self, *args):
-        pass
+        self.options.append(args)
 
     def settimeout(self, duration):
         self.timeout = duration
@@ -60,6 +61,7 @@ class MonitorTest(unittest.TestCase):
             result = monitor.run(args, self.events.append)
             node.assert_not_called()
         self.assertEqual(receiver.address, ("vcan42",))
+        self.assertIn((socket.SOL_CAN_RAW, 2, socket.CAN_ERR_MASK), receiver.options)
         self.assertTrue(0 < receiver.timeout <= 3)
         json.dumps([self.events, result], allow_nan=False)
         return result
